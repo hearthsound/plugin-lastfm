@@ -3,6 +3,9 @@
 /// Base URL of the Last.fm web service.
 pub const DEFAULT_BASE_URL: &str = "https://ws.audioscrobbler.com/2.0/";
 
+/// Page that asks a listener to approve this application.
+pub const AUTH_URL: &str = "https://www.last.fm/api/auth/";
+
 /// Returns whether `value` is an absolute `http` or `https` URL.
 ///
 /// # Parameters
@@ -92,6 +95,24 @@ pub fn query_string(params: &[(String, String)]) -> String {
         .join("&")
 }
 
+/// Builds the URL that asks a listener to approve this application.
+///
+/// # Parameters
+///
+/// - `api_key`: the application's Last.fm API key.
+/// - `callback_url`: where Last.fm sends the listener back with a token.
+///
+/// # Returns
+///
+/// The approval page URL with the key and the callback percent-encoded.
+pub fn auth_url(api_key: &str, callback_url: &str) -> String {
+    format!(
+        "{AUTH_URL}?api_key={}&cb={}",
+        encode_component(api_key),
+        encode_component(callback_url)
+    )
+}
+
 /// Returns the upper-case hex digit of a nibble.
 fn hex_digit(nibble: u8) -> char {
     char::from(b"0123456789ABCDEF"[usize::from(nibble)])
@@ -127,6 +148,20 @@ mod tests {
         ];
 
         assert_eq!(query_string(&params), "method=auth.getSession&token=a%20b");
+    }
+
+    /// Asserts the approval URL shape and the percent-encoded callback.
+    #[test]
+    fn auth_url_encodes_the_callback() {
+        let url = auth_url(
+            "abc123",
+            "https://hs.example/api/v1/me/providers/lastfm/link/callback?state=xyz",
+        );
+
+        assert_eq!(
+            url,
+            "https://www.last.fm/api/auth/?api_key=abc123&cb=https%3A%2F%2Fhs.example%2Fapi%2Fv1%2Fme%2Fproviders%2Flastfm%2Flink%2Fcallback%3Fstate%3Dxyz"
+        );
     }
 
     /// Asserts base URL normalization and the HTTP scheme test.

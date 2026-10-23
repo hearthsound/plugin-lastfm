@@ -151,6 +151,7 @@ suggestion's score.
 | `src/lib.rs` | The plugin: configuration, lifecycle and the provider interfaces. |
 | `src/api.rs` | The HTTP client: calls, error decoding and response parsing. |
 | `src/lastfm.rs` | Serde types for Last.fm responses. |
+| `src/link.rs` | The approval URL, callback token and session exchange. |
 | `src/map.rs` | Last.fm records to discovery records. |
 | `src/signature.rs` | Last.fm request signing. |
 | `src/url.rs` | URL construction and percent encoding. |

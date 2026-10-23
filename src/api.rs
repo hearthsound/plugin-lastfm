@@ -15,7 +15,7 @@ use hearthsound_plugin::types::ProviderError;
 use serde::de::DeserializeOwned;
 use serde_json::Value;
 
-use crate::lastfm::TokenResponse;
+use crate::lastfm::{Session, SessionResponse, TokenResponse};
 use crate::scrobble;
 use crate::signature;
 use crate::url;
@@ -106,6 +106,26 @@ impl Client {
         }
 
         Ok(response.token)
+    }
+
+    /// Creates a web service session from an authorised request token.
+    ///
+    /// # Parameters
+    ///
+    /// - `token`: the token Last.fm sent to the callback URL.
+    ///
+    /// # Returns
+    ///
+    /// The session, holding the listener's name and key.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`ProviderError::Unauthorized`] when Last.fm refuses the token,
+    /// and the transport or decoding error of a failed call.
+    pub fn session(&self, token: &str) -> Result<Session, ProviderError> {
+        let response: SessionResponse = self.signed(crate::link::session_params(token))?;
+
+        Ok(response.session)
     }
 
     /// Reports that a track started playing.

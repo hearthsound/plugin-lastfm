@@ -51,6 +51,7 @@ use hearthsound_plugin::types::{ProviderError, UserContext};
 
 mod api;
 mod lastfm;
+mod link;
 mod scrobble;
 mod signature;
 mod url;
@@ -224,19 +225,22 @@ impl AccountLinkGuest for Lastfm {
         ))
     }
 
-    fn begin_link(_user: UserContext, _callback_url: String) -> Result<String, ProviderError> {
-        Err(ProviderError::Unavailable(
-            "browser account linking is unavailable".to_string(),
-        ))
+    fn begin_link(_user: UserContext, callback_url: String) -> Result<String, ProviderError> {
+        let client = client()?;
+
+        Ok(url::auth_url(&client.api_key, &callback_url))
     }
 
     fn complete_link(
         _user: UserContext,
-        _query: Vec<(String, String)>,
+        query: Vec<(String, String)>,
     ) -> Result<Account, ProviderError> {
-        Err(ProviderError::Unavailable(
-            "browser account linking is unavailable".to_string(),
-        ))
+        let token = link::token_from_query(&query).ok_or_else(|| {
+            ProviderError::InvalidConfig("the Last.fm callback carried no token".to_string())
+        })?;
+        let session = client()?.session(&token)?;
+
+        Ok(link::account(session))
     }
 }
 

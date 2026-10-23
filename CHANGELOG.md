@@ -15,6 +15,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   fixtures for the unit tests.
 - The scrobble interface: now playing, batched finished listens and love/unlove
   feedback, paced and batched to the limits Last.fm accepts.
+- Account linking through Last.fm's web authentication page: the approval URL,
+  the signed session exchange and the stored account config.
 - A CI workflow that formats, lints, tests, builds, checks and packs the
   plugin, and uploads the archive.
 
