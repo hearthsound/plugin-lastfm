@@ -50,8 +50,10 @@ use hearthsound_plugin::scrobble_discovery_link_provider::exports::hearthsound::
 use hearthsound_plugin::types::{ProviderError, UserContext};
 
 mod api;
+mod discovery;
 mod lastfm;
 mod link;
+mod map;
 mod scrobble;
 mod signature;
 mod url;
@@ -179,33 +181,41 @@ impl ScrobbleGuest for Lastfm {
 impl DiscoveryGuest for Lastfm {
     fn similar_tracks(
         _user: Option<UserContext>,
-        _seed: TrackSeed,
-        _limit: u32,
+        seed: TrackSeed,
+        limit: u32,
     ) -> Result<Vec<SuggestedTrack>, ProviderError> {
-        Ok(Vec::new())
+        client()?.similar_tracks(&seed, limit)
     }
 
     fn similar_artists(
         _user: Option<UserContext>,
-        _seed: ArtistSeed,
-        _limit: u32,
+        seed: ArtistSeed,
+        limit: u32,
     ) -> Result<Vec<SuggestedArtist>, ProviderError> {
-        Ok(Vec::new())
+        client()?.similar_artists(&seed, limit)
     }
 
     fn artist_top_tracks(
         _user: Option<UserContext>,
-        _seed: ArtistSeed,
-        _limit: u32,
+        seed: ArtistSeed,
+        limit: u32,
     ) -> Result<Vec<SuggestedTrack>, ProviderError> {
-        Ok(Vec::new())
+        client()?.top_tracks(&seed, limit)
     }
 
     fn recommended_tracks(
-        _user: UserContext,
-        _limit: u32,
+        user: UserContext,
+        limit: u32,
     ) -> Result<Vec<SuggestedTrack>, ProviderError> {
-        Ok(Vec::new())
+        let credentials = scrobble::credentials(user.config.as_deref())?;
+
+        if credentials.user_name.trim().is_empty() {
+            return Err(ProviderError::InvalidConfig(
+                "stored Last.fm account has no user name".to_string(),
+            ));
+        }
+
+        discovery::recommended(&client()?, &credentials.user_name, limit)
     }
 
     fn playlists(_user: UserContext) -> Result<Vec<GeneratedPlaylist>, ProviderError> {

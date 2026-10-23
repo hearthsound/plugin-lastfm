@@ -1,0 +1,27 @@
+{
+  "topartists": {
+    "artist": [
+      {
+        "name": "Radiohead",
+        "playcount": "1284",
+        "mbid": "a74b1b7f-71a5-4011-9441-d0b5e4122711",
+        "url": "https://www.last.fm/music/Radiohead",
+        "@attr": { "rank": "1" }
+      },
+      {
+        "name": "Portishead",
+        "playcount": "812",
+        "mbid": "8f6bd3a1-3f9b-4a2e-9b8e-6f4a2b7c9d10",
+        "url": "https://www.last.fm/music/Portishead",
+        "@attr": { "rank": "2" }
+      }
+    ],
+    "@attr": {
+      "user": "rj",
+      "page": "1",
+      "perPage": "2",
+      "totalPages": "1",
+      "total": "2"
+    }
+  }
+}

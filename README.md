@@ -155,6 +155,7 @@ suggestion's score.
 | `src/map.rs` | Last.fm records to discovery records. |
 | `src/signature.rs` | Last.fm request signing. |
 | `src/url.rs` | URL construction and percent encoding. |
+| `src/discovery.rs` | Recommendation planning and its similarity source. |
 | `src/scrobble.rs` | Listen parameter construction, batching and account config. |
 | `src/fixtures/` | Offline response fixtures for the unit tests. |
 | `manifest.json` | The plugin manifest the server reads. |

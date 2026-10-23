@@ -23,6 +23,8 @@ pub const MIN_INTERVAL_MS: u32 = 200;
 pub struct Credentials {
     /// The web service session key, sent as `sk`.
     pub session_key: String,
+    /// The listener's Last.fm user name.
+    pub user_name: String,
 }
 
 /// The config a linked account stores.
@@ -31,6 +33,9 @@ pub struct Credentials {
 struct SessionConfig {
     /// The web service session key.
     session_key: String,
+    /// The listener's Last.fm user name.
+    #[serde(default)]
+    user_name: String,
 }
 
 /// Reads the session key out of a user's stored provider config.
@@ -67,6 +72,7 @@ pub fn credentials(config: Option<&str>) -> Result<Credentials, ProviderError> {
 
     Ok(Credentials {
         session_key: stored.session_key,
+        user_name: stored.user_name,
     })
 }
 
@@ -309,6 +315,7 @@ mod tests {
         .unwrap();
 
         assert_eq!(credentials.session_key, "71e2b76c4e68e05c2b6d2e5f0e0e2f1a");
+        assert_eq!(credentials.user_name, "rj");
     }
 
     /// Asserts that missing, malformed and empty account configs are refused.

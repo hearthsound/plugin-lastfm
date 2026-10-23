@@ -1,0 +1,27 @@
+{
+  "similarartists": {
+    "artist": [
+      {
+        "name": "Portishead",
+        "mbid": "8f6bd3a1-3f9b-4a2e-9b8e-6f4a2b7c9d10",
+        "match": "0.91",
+        "url": "https://www.last.fm/music/Portishead",
+        "streamable": "0"
+      },
+      {
+        "name": "Massive Attack",
+        "mbid": "b1c2d3e4-5f60-4718-9a2b-3c4d5e6f7081",
+        "match": "0.84",
+        "url": "https://www.last.fm/music/Massive+Attack",
+        "streamable": "0"
+      }
+    ],
+    "@attr": {
+      "artist": "Radiohead",
+      "page": "1",
+      "perPage": "2",
+      "totalPages": "1",
+      "total": "2"
+    }
+  }
+}

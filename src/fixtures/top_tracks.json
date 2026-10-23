@@ -1,0 +1,39 @@
+{
+  "toptracks": {
+    "track": [
+      {
+        "name": "Glory Box",
+        "playcount": "734",
+        "listeners": "521",
+        "duration": "305",
+        "mbid": "7c0e0b8a-9f6b-4a2c-8d3e-1f2a3b4c5d6e",
+        "artist": {
+          "name": "Portishead",
+          "mbid": "8f6bd3a1-3f9b-4a2e-9b8e-6f4a2b7c9d10",
+          "url": "https://www.last.fm/music/Portishead"
+        },
+        "@attr": { "rank": "1" }
+      },
+      {
+        "name": "Teardrop",
+        "playcount": "689",
+        "listeners": "498",
+        "duration": "329",
+        "mbid": "1a2b3c4d-5e6f-4071-8293-a4b5c6d7e8f9",
+        "artist": {
+          "name": "Massive Attack",
+          "mbid": "b1c2d3e4-5f60-4718-9a2b-3c4d5e6f7081",
+          "url": "https://www.last.fm/music/Massive+Attack"
+        },
+        "@attr": { "rank": "1" }
+      }
+    ],
+    "@attr": {
+      "artist": "Radiohead",
+      "page": "1",
+      "perPage": "2",
+      "totalPages": "1",
+      "total": "2"
+    }
+  }
+}

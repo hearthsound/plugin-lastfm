@@ -8,6 +8,9 @@
 
 use hearthsound_plugin::host::http;
 use hearthsound_plugin::http as client;
+use hearthsound_plugin::scrobble_discovery_link_provider::exports::hearthsound::plugin::discovery::{
+    ArtistSeed, SuggestedArtist, SuggestedTrack, TrackSeed,
+};
 use hearthsound_plugin::scrobble_discovery_link_provider::exports::hearthsound::plugin::scrobble::{
     FeedbackValue, Listen,
 };
@@ -15,7 +18,11 @@ use hearthsound_plugin::types::ProviderError;
 use serde::de::DeserializeOwned;
 use serde_json::Value;
 
-use crate::lastfm::{Session, SessionResponse, TokenResponse};
+use crate::lastfm::{
+    Session, SessionResponse, SimilarArtistsResponse, SimilarTracksResponse, TokenResponse,
+    TopArtistsResponse, TopTracksResponse,
+};
+use crate::map;
 use crate::scrobble;
 use crate::signature;
 use crate::url;
@@ -24,6 +31,9 @@ use crate::url;
 ///
 /// The host clamps this to its own ceiling and to the remaining call deadline.
 const REQUEST_TIMEOUT_MS: u32 = 10_000;
+
+/// Most entries one discovery listing asks Last.fm for.
+const MAX_LISTING_LIMIT: u32 = 100;
 
 /// Delay reported when Last.fm answers with its rate limit error.
 const RATE_LIMIT_RETRY_MS: u32 = 1_000;
@@ -201,6 +211,160 @@ impl Client {
         self.signed::<Value>(params).map(|_| ())
     }
 
+    /// Fetches tracks similar to a seed.
+    ///
+    /// # Parameters
+    ///
+    /// - `seed`: the seed track; its primary artist and title are used.
+    /// - `limit`: most entries to ask for.
+    ///
+    /// # Returns
+    ///
+    /// The similar tracks, in the service's order; empty when the seed names no
+    /// artist or the limit is zero.
+    ///
+    /// # Errors
+    ///
+    /// Returns the provider error of a failed call.
+    pub fn similar_tracks(
+        &self,
+        seed: &TrackSeed,
+        limit: u32,
+    ) -> Result<Vec<SuggestedTrack>, ProviderError> {
+        let Some(artist) = seed.artists.first() else {
+            return Ok(Vec::new());
+        };
+        if limit == 0 {
+            return Ok(Vec::new());
+        }
+
+        let response: SimilarTracksResponse = self.get(vec![
+            ("method".to_string(), "track.getSimilar".to_string()),
+            ("artist".to_string(), artist.clone()),
+            ("track".to_string(), seed.title.clone()),
+            ("limit".to_string(), listing_limit(limit).to_string()),
+        ])?;
+
+        Ok(response
+            .similartracks
+            .track
+            .iter()
+            .map(map::suggested_track)
+            .collect())
+    }
+
+    /// Fetches artists similar to a seed.
+    ///
+    /// # Parameters
+    ///
+    /// - `seed`: the seed artist.
+    /// - `limit`: most entries to ask for.
+    ///
+    /// # Returns
+    ///
+    /// The similar artists, in the service's order; empty when the limit is
+    /// zero.
+    ///
+    /// # Errors
+    ///
+    /// Returns the provider error of a failed call.
+    pub fn similar_artists(
+        &self,
+        seed: &ArtistSeed,
+        limit: u32,
+    ) -> Result<Vec<SuggestedArtist>, ProviderError> {
+        if limit == 0 {
+            return Ok(Vec::new());
+        }
+
+        let response: SimilarArtistsResponse = self.get(vec![
+            ("method".to_string(), "artist.getSimilar".to_string()),
+            ("artist".to_string(), seed.name.clone()),
+            ("limit".to_string(), listing_limit(limit).to_string()),
+            ("autocorrect".to_string(), "1".to_string()),
+        ])?;
+
+        Ok(response
+            .similarartists
+            .artist
+            .iter()
+            .map(map::suggested_artist)
+            .collect())
+    }
+
+    /// Fetches an artist's most played tracks.
+    ///
+    /// # Parameters
+    ///
+    /// - `seed`: the artist.
+    /// - `limit`: most entries to ask for.
+    ///
+    /// # Returns
+    ///
+    /// The tracks, in the service's order; empty when the limit is zero.
+    ///
+    /// # Errors
+    ///
+    /// Returns the provider error of a failed call.
+    pub fn top_tracks(
+        &self,
+        seed: &ArtistSeed,
+        limit: u32,
+    ) -> Result<Vec<SuggestedTrack>, ProviderError> {
+        if limit == 0 {
+            return Ok(Vec::new());
+        }
+
+        let response: TopTracksResponse = self.get(vec![
+            ("method".to_string(), "artist.getTopTracks".to_string()),
+            ("artist".to_string(), seed.name.clone()),
+            ("limit".to_string(), listing_limit(limit).to_string()),
+            ("autocorrect".to_string(), "1".to_string()),
+        ])?;
+
+        Ok(response
+            .toptracks
+            .track
+            .iter()
+            .map(map::suggested_track)
+            .collect())
+    }
+
+    /// Fetches the listener's most played artists of the last month.
+    ///
+    /// # Parameters
+    ///
+    /// - `user_name`: the linked account's user name.
+    /// - `limit`: most entries to ask for.
+    ///
+    /// # Returns
+    ///
+    /// The artists' names, in the service's order.
+    ///
+    /// # Errors
+    ///
+    /// Returns the provider error of a failed call.
+    pub fn top_artists(&self, user_name: &str, limit: u32) -> Result<Vec<String>, ProviderError> {
+        if limit == 0 {
+            return Ok(Vec::new());
+        }
+
+        let response: TopArtistsResponse = self.get(vec![
+            ("method".to_string(), "user.getTopArtists".to_string()),
+            ("user".to_string(), user_name.to_string()),
+            ("period".to_string(), "1month".to_string()),
+            ("limit".to_string(), listing_limit(limit).to_string()),
+        ])?;
+
+        Ok(response
+            .topartists
+            .artist
+            .into_iter()
+            .map(|artist| artist.name)
+            .filter(|name| !name.is_empty())
+            .collect())
+    }
+
     /// Sends a public, unsigned GET call.
     fn get<T: DeserializeOwned>(
         &self,
@@ -339,6 +503,11 @@ fn excerpt(body: &[u8]) -> String {
         Some((index, _)) => format!("{}...", &text[..index]),
         None => text.to_string(),
     }
+}
+
+/// Returns a listing limit capped at what the service accepts.
+fn listing_limit(limit: u32) -> u32 {
+    limit.min(MAX_LISTING_LIMIT)
 }
 
 #[cfg(test)]

@@ -17,6 +17,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   feedback, paced and batched to the limits Last.fm accepts.
 - Account linking through Last.fm's web authentication page: the approval URL,
   the signed session exchange and the stored account config.
+- The discovery interface: similar tracks and artists, an artist's top tracks,
+  and per-user recommendations composed from the listener's top artists,
+  interleaved round-robin and cut to the requested limit.
 - A CI workflow that formats, lints, tests, builds, checks and packs the
   plugin, and uploads the archive.
 
