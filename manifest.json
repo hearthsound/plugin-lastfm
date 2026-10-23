@@ -1,0 +1,58 @@
+{
+  "manifestVersion": 1,
+  "id": "app.hearthsound.lastfm",
+  "name": "Last.fm",
+  "version": "0.1.0",
+  "description": "Scrobble listening history to Last.fm, link a Last.fm account through web authentication, and use Last.fm similarity data for recommendations.",
+  "authors": ["Hearthsound contributors"],
+  "license": "MIT OR Apache-2.0",
+  "homepage": "https://github.com/hearthsound/plugin-lastfm",
+  "api": "hearthsound:plugin@0.3.0",
+  "provides": ["scrobble", "discovery"],
+  "permissions": {
+    "http": {
+      "hosts": ["ws.audioscrobbler.com", "$config:baseUrl"],
+      "rateLimit": { "perSecond": 5, "burst": 5 }
+    }
+  },
+  "config": {
+    "server": {
+      "schema": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "apiKey": {
+            "type": "string",
+            "title": "API key",
+            "description": "Last.fm API key of the application registered on your Last.fm API account.",
+            "writeOnly": true
+          },
+          "apiSecret": {
+            "type": "string",
+            "title": "Shared secret",
+            "description": "Shared secret of the same Last.fm API account; used to sign every authenticated call.",
+            "writeOnly": true
+          },
+          "baseUrl": {
+            "type": "string",
+            "format": "uri",
+            "title": "Last.fm API base URL",
+            "description": "Base URL of the Last.fm web service. Point it at a test double to keep traffic off Last.fm.",
+            "default": "https://ws.audioscrobbler.com/2.0/"
+          }
+        },
+        "required": ["apiKey", "apiSecret"]
+      },
+      "uiSchema": {
+        "type": "VerticalLayout",
+        "elements": [
+          { "type": "Control", "scope": "#/properties/apiKey" },
+          { "type": "Control", "scope": "#/properties/apiSecret" },
+          { "type": "Control", "scope": "#/properties/baseUrl" }
+        ]
+      }
+    },
+    "user": null
+  },
+  "resources": { "memoryMb": 64, "callTimeoutMs": 15000, "maxInstances": 2 }
+}
