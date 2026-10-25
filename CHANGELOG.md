@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- A `track.scrobble` answer that ignored any listen now fails the batch instead
+  of counting every listen as delivered, so the server re-sends it row by row
+  and parks only the listens Last.fm refused. The reason codes of the ignored
+  listens are written to the plugin log.
+
 ## [0.1.0] - 2026-10-23
 
 ### Added
@@ -26,4 +33,5 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   plugin, and uploads the archive.
 
 [Unreleased]: https://github.com/hearthsound/plugin-lastfm/commits/main
+[0.2.0]: https://github.com/hearthsound/plugin-lastfm/releases/tag/v0.2.0
 [0.1.0]: https://github.com/hearthsound/plugin-lastfm/releases/tag/v0.1.0

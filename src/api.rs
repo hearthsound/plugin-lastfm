@@ -15,7 +15,9 @@ use hearthsound_plugin::scrobble_discovery_link_provider::exports::hearthsound::
     FeedbackValue, Listen,
 };
 use hearthsound_plugin::types::ProviderError;
+use serde::Deserialize;
 use serde::de::DeserializeOwned;
+use serde::Deserializer;
 use serde_json::Value;
 
 use crate::lastfm::{
@@ -159,6 +161,14 @@ impl Client {
 
     /// Reports finished listens.
     ///
+    /// Last.fm answers a `track.scrobble` call with the scrobbles it accepted
+    /// and the scrobbles it ignored, so a successful answer is not the same as
+    /// a delivered listen. Ignored listens are not a delivery: the call fails
+    /// with [`ProviderError::NotFound`], and the server re-sends the batch row
+    /// by row, which parks only the listens Last.fm refused. The ignored codes
+    /// are written to the plugin log, because the shared error type carries no
+    /// free-form message for this variant.
+    ///
     /// # Parameters
     ///
     /// - `session_key`: the linked account's session key.
@@ -167,8 +177,9 @@ impl Client {
     ///
     /// # Errors
     ///
-    /// Returns the provider error of the first failed call; listens of later
-    /// batches are then not sent.
+    /// Returns the provider error of the first failed call - including a call
+    /// that Last.fm answered while ignoring at least one listen - and the
+    /// listens of later batches are then not sent.
     pub fn scrobble(&self, session_key: &str, listens: &[Listen]) -> Result<(), ProviderError> {
         for batch in scrobble::batches(listens) {
             let mut params = vec![
@@ -176,7 +187,17 @@ impl Client {
                 ("sk".to_string(), session_key.to_string()),
             ];
             params.extend(scrobble::scrobble_params(batch));
-            self.signed::<Value>(params)?;
+            let response: ScrobbleResponse = self.signed(params)?;
+            if let Err(error) = check_scrobbles(&response) {
+                let attr = &response.scrobbles.attr;
+                hearthsound_plugin::warn!(
+                    "Last.fm ignored part of a listen batch: ignored={}, accepted={}, codes={:?}",
+                    attr.ignored,
+                    attr.accepted,
+                    ignore_codes(&response)
+                );
+                return Err(error);
+            }
         }
 
         Ok(())
@@ -405,6 +426,134 @@ impl Client {
     }
 }
 
+/// Response of a successful `track.scrobble` call.
+#[derive(Debug, Default, Deserialize)]
+struct ScrobbleResponse {
+    /// The scrobbles Last.fm answered for, absent when it answered none.
+    #[serde(default)]
+    scrobbles: Scrobbles,
+}
+
+/// The `scrobbles` member of a `track.scrobble` response.
+#[derive(Debug, Default, Deserialize)]
+struct Scrobbles {
+    /// One entry per listen the service answered for.
+    #[serde(default, deserialize_with = "one_or_many")]
+    scrobble: Vec<ScrobbledListen>,
+    /// The counts of the answered listens.
+    #[serde(default, rename = "@attr")]
+    attr: ScrobbleAttributes,
+}
+
+/// One listen in a `track.scrobble` response.
+#[derive(Debug, Default, Deserialize)]
+struct ScrobbledListen {
+    /// Why Last.fm ignored the listen; the code is `"0"` on an accepted one.
+    #[serde(default, rename = "ignoredMessage")]
+    ignored_message: Option<IgnoredMessage>,
+}
+
+/// The `ignoredMessage` member of a scrobbled listen.
+#[derive(Debug, Default, Deserialize)]
+struct IgnoredMessage {
+    /// Last.fm's numeric ignore reason as text, `"0"` when the listen counted.
+    #[serde(default)]
+    code: String,
+}
+
+/// The `@attr` member of a `track.scrobble` response.
+#[derive(Debug, Default, Deserialize)]
+struct ScrobbleAttributes {
+    /// How many listens of the batch Last.fm scrobbled.
+    #[serde(default)]
+    accepted: u32,
+    /// How many listens of the batch Last.fm ignored.
+    #[serde(default)]
+    ignored: u32,
+}
+
+/// Fails a `track.scrobble` answer that ignored any listen.
+///
+/// A successful transport and a `200` status say nothing about delivery:
+/// Last.fm reports each listen it dropped under `ignoredMessage` and counts the
+/// drops under `@attr`, so the counts are what decides whether the batch was
+/// delivered in full. The ignored listens are not a delivery, and the shared
+/// provider error carries no free-form message for that variant, so the ignore
+/// codes are written to the plugin log by [`Client::scrobble`] instead.
+///
+/// # Parameters
+///
+/// - `response`: the decoded answer.
+///
+/// # Returns
+///
+/// `Ok(())` when Last.fm ignored no listen of the batch.
+///
+/// # Errors
+///
+/// Returns [`ProviderError::NotFound`] when Last.fm ignored at least one
+/// listen.
+fn check_scrobbles(response: &ScrobbleResponse) -> Result<(), ProviderError> {
+    if response.scrobbles.attr.ignored == 0 {
+        return Ok(());
+    }
+
+    Err(ProviderError::NotFound)
+}
+
+/// Returns the reason codes of the listens a `track.scrobble` answer dropped.
+///
+/// Last.fm numbers its ignore reasons and answers `"0"` for a listen it
+/// accepted, so the accepted and absent codes are dropped; what remains is the
+/// reason of each dropped listen, in answer order.
+///
+/// # Parameters
+///
+/// - `response`: the decoded answer.
+///
+/// # Returns
+///
+/// The non-zero codes, empty when the answer dropped no listen.
+fn ignore_codes(response: &ScrobbleResponse) -> Vec<&str> {
+    response
+        .scrobbles
+        .scrobble
+        .iter()
+        .filter_map(|listen| listen.ignored_message.as_ref())
+        .map(|message| message.code.as_str())
+        .filter(|code| !code.is_empty() && *code != "0")
+        .collect()
+}
+
+/// Reads a member Last.fm sends as one object or as an array of objects.
+///
+/// Last.fm's JSON form collapses a one-element list to a bare object, so a
+/// single-listen batch answers with `"scrobble": {...}` instead of
+/// `"scrobble": [{...}]`. An absent or null member reads as no entries.
+///
+/// # Errors
+///
+/// Returns the deserializer's error when an entry does not have the expected
+/// shape.
+fn one_or_many<'de, D, T>(deserializer: D) -> Result<Vec<T>, D::Error>
+where
+    D: Deserializer<'de>,
+    T: DeserializeOwned,
+{
+    let value = Option::<Value>::deserialize(deserializer)?;
+
+    match value {
+        None | Some(Value::Null) => Ok(Vec::new()),
+        Some(Value::Array(entries)) => entries
+            .into_iter()
+            .map(|entry| serde_json::from_value(entry).map_err(serde::de::Error::custom))
+            .collect(),
+        Some(entry) => serde_json::from_value(entry)
+            .map(|entry| vec![entry])
+            .map_err(serde::de::Error::custom),
+    }
+}
+
 /// Sends a request and returns the JSON body, mapping an error body.
 ///
 /// # Errors
@@ -513,6 +662,55 @@ fn listing_limit(limit: u32) -> u32 {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// Decodes a `track.scrobble` body the way [`Client::scrobble`] does.
+    ///
+    /// # Parameters
+    ///
+    /// - `body`: the raw response body.
+    ///
+    /// # Returns
+    ///
+    /// The decoded answer; the input is a valid successful body.
+    fn decode_scrobbles(body: &str) -> ScrobbleResponse {
+        let value =
+            decode_response(200, body.as_bytes()).expect("the fixture body is a 200 JSON answer");
+
+        decode_into(value).expect("the fixture body has the scrobble answer shape")
+    }
+
+    /// Asserts that a batch Last.fm partly ignored is not reported delivered.
+    #[test]
+    fn fails_a_batch_last_fm_partly_ignored() {
+        let response = decode_scrobbles(include_str!("fixtures/scrobbles_ignored.json"));
+
+        assert_eq!(response.scrobbles.attr.accepted, 2);
+        assert_eq!(response.scrobbles.attr.ignored, 1);
+        assert_eq!(ignore_codes(&response), vec!["1"]);
+        assert!(matches!(
+            check_scrobbles(&response),
+            Err(ProviderError::NotFound)
+        ));
+    }
+
+    /// Asserts that a fully accepted batch is reported delivered.
+    #[test]
+    fn delivers_a_fully_accepted_batch() {
+        let response = decode_scrobbles(include_str!("fixtures/scrobbles_accepted.json"));
+
+        assert_eq!(response.scrobbles.scrobble.len(), 2);
+        assert!(check_scrobbles(&response).is_ok());
+    }
+
+    /// Asserts that a one-listen answer decodes from its collapsed object form.
+    #[test]
+    fn decodes_a_single_scrobble_object() {
+        let response = decode_scrobbles(include_str!("fixtures/scrobbles_single.json"));
+
+        assert_eq!(response.scrobbles.scrobble.len(), 1);
+        assert_eq!(response.scrobbles.attr.accepted, 1);
+        assert!(check_scrobbles(&response).is_ok());
+    }
 
     /// Asserts that an error member of a 200 response is mapped.
     #[test]

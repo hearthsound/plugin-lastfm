@@ -1,0 +1,28 @@
+{
+  "scrobbles": {
+    "scrobble": [
+      {
+        "artist": { "mbid": "", "#text": "Alex G" },
+        "album": { "mbid": "", "#text": "God Save The Animals" },
+        "track": { "mbid": "", "#text": "Blessing" },
+        "ignoredMessage": { "code": "0", "#text": "" },
+        "timestamp": "1710000000"
+      },
+      {
+        "artist": { "mbid": "", "#text": "Alex G" },
+        "album": { "mbid": "", "#text": "God Save The Animals" },
+        "track": { "mbid": "", "#text": "Runner" },
+        "ignoredMessage": { "code": "0", "#text": "" },
+        "timestamp": "1710000300"
+      },
+      {
+        "artist": { "mbid": "", "#text": "Alex G" },
+        "album": { "mbid": "", "#text": "God Save The Animals" },
+        "track": { "mbid": "", "#text": "Miracles" },
+        "ignoredMessage": { "code": "1", "#text": "Artist was ignored" },
+        "timestamp": "1710000600"
+      }
+    ],
+    "@attr": { "accepted": 2, "ignored": 1 }
+  }
+}

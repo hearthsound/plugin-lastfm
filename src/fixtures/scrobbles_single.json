@@ -1,0 +1,12 @@
+{
+  "scrobbles": {
+    "scrobble": {
+      "artist": { "mbid": "", "#text": "Alex G" },
+      "album": { "mbid": "", "#text": "God Save The Animals" },
+      "track": { "mbid": "", "#text": "Runner" },
+      "ignoredMessage": { "code": "0", "#text": "" },
+      "timestamp": "1710000000"
+    },
+    "@attr": { "accepted": 1, "ignored": 0 }
+  }
+}
