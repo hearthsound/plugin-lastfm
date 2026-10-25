@@ -34,7 +34,7 @@ The component lands at
 Install the plugin CLI from the SDK repository:
 
 ```console
-cargo install --locked --git https://github.com/hearthsound/plugin-sdk --tag v0.3.0 hearthsound-plugin-cli
+cargo install --locked --git https://github.com/hearthsound/plugin-sdk --tag v0.4.0 hearthsound-plugin-cli
 ```
 
 Then validate the manifest and the component:
@@ -43,7 +43,7 @@ Then validate the manifest and the component:
 hsplugin check
 ```
 
-It prints `ok: app.hearthsound.lastfm 0.1.0 (provides scrobble, discovery)` on
+It prints `ok: app.hearthsound.lastfm 0.2.0 (provides scrobble, discovery)` on
 success.
 
 Finally, build the archive you install on a server:
@@ -52,7 +52,7 @@ Finally, build the archive you install on a server:
 hsplugin pack --out-dir dist
 ```
 
-`dist/app.hearthsound.lastfm-0.1.0.hsplugin` contains the manifest and the
+`dist/app.hearthsound.lastfm-0.2.0.hsplugin` contains the manifest and the
 component.
 
 ## Tests
@@ -102,6 +102,12 @@ error, because Last.fm accounts never receive a password.
   More than 50 listens become several calls.
 - `send-feedback` sends `track.love` for a love. Last.fm has no dislike state,
   so a hate and a clear both send `track.unlove`.
+
+A `track.scrobble` answer is inspected before it is believed: Last.fm accepts a
+batch and still ignores single listens, so an answer that ignored any listen
+fails the batch with `not-found`, which makes the server re-send it one listen
+at a time and park only the refused ones. The reason codes of the ignored
+listens are written to the plugin log.
 
 Every authenticated call carries the linked account's session key as `sk` and
 the shared secret's MD5 signature.
