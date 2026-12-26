@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-25
+
+### Added
+
+- Genre discovery: `genre-top-tracks` and `genre-top-artists` backed by
+  Last.fm `tag.getTopTracks` and `tag.getTopArtists`; built against the
+  `hearthsound:plugin@0.8.0` API (plugin-sdk v0.8.0).
+
 ## [0.2.0] - 2026-10-25
 
 ### Changed

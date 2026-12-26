@@ -21,8 +21,8 @@ use serde::Deserializer;
 use serde_json::Value;
 
 use crate::lastfm::{
-    Session, SessionResponse, SimilarArtistsResponse, SimilarTracksResponse, TokenResponse,
-    TopArtistsResponse, TopTracksResponse,
+    Session, SessionResponse, SimilarArtistsResponse, SimilarTracksResponse, TagTopTracksResponse,
+    TokenResponse, TopArtistsResponse, TopTracksResponse,
 };
 use crate::map;
 use crate::scrobble;
@@ -348,6 +348,80 @@ impl Client {
             .track
             .iter()
             .map(map::suggested_track)
+            .collect())
+    }
+
+    /// Fetches the tracks most played for a genre or tag.
+    ///
+    /// # Parameters
+    ///
+    /// - `genre`: the lowercase genre or tag name.
+    /// - `limit`: most entries to ask for.
+    ///
+    /// # Returns
+    ///
+    /// The tracks, in the service's order; empty when the limit is zero.
+    ///
+    /// # Errors
+    ///
+    /// Returns the provider error of a failed call.
+    pub fn tag_top_tracks(
+        &self,
+        genre: &str,
+        limit: u32,
+    ) -> Result<Vec<SuggestedTrack>, ProviderError> {
+        if limit == 0 {
+            return Ok(Vec::new());
+        }
+
+        let response: TagTopTracksResponse = self.get(vec![
+            ("method".to_string(), "tag.getTopTracks".to_string()),
+            ("tag".to_string(), genre.to_string()),
+            ("limit".to_string(), listing_limit(limit).to_string()),
+        ])?;
+
+        Ok(response
+            .tracks
+            .track
+            .iter()
+            .map(map::suggested_track)
+            .collect())
+    }
+
+    /// Fetches the artists most played for a genre or tag.
+    ///
+    /// # Parameters
+    ///
+    /// - `genre`: the lowercase genre or tag name.
+    /// - `limit`: most entries to ask for.
+    ///
+    /// # Returns
+    ///
+    /// The artists, in the service's order; empty when the limit is zero.
+    ///
+    /// # Errors
+    ///
+    /// Returns the provider error of a failed call.
+    pub fn tag_top_artists(
+        &self,
+        genre: &str,
+        limit: u32,
+    ) -> Result<Vec<SuggestedArtist>, ProviderError> {
+        if limit == 0 {
+            return Ok(Vec::new());
+        }
+
+        let response: TopArtistsResponse = self.get(vec![
+            ("method".to_string(), "tag.getTopArtists".to_string()),
+            ("tag".to_string(), genre.to_string()),
+            ("limit".to_string(), listing_limit(limit).to_string()),
+        ])?;
+
+        Ok(response
+            .topartists
+            .artist
+            .iter()
+            .map(map::suggested_artist)
             .collect())
     }
 

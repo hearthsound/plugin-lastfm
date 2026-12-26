@@ -203,6 +203,22 @@ impl DiscoveryGuest for Lastfm {
         client()?.top_tracks(&seed, limit)
     }
 
+    fn genre_top_tracks(
+        _user: Option<UserContext>,
+        genre: String,
+        limit: u32,
+    ) -> Result<Vec<SuggestedTrack>, ProviderError> {
+        client()?.tag_top_tracks(&genre, limit)
+    }
+
+    fn genre_top_artists(
+        _user: Option<UserContext>,
+        genre: String,
+        limit: u32,
+    ) -> Result<Vec<SuggestedArtist>, ProviderError> {
+        client()?.tag_top_artists(&genre, limit)
+    }
+
     fn recommended_tracks(
         user: UserContext,
         limit: u32,

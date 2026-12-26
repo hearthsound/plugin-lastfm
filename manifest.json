@@ -2,12 +2,12 @@
   "manifestVersion": 1,
   "id": "app.hearthsound.lastfm",
   "name": "Last.fm",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "Scrobble listening history to Last.fm, link a Last.fm account through web authentication, and use Last.fm similarity data for recommendations.",
   "authors": ["Hearthsound contributors"],
   "license": "MIT OR Apache-2.0",
   "homepage": "https://github.com/hearthsound/plugin-lastfm",
-  "api": "hearthsound:plugin@0.4.0",
+  "api": "hearthsound:plugin@0.8.0",
   "provides": ["scrobble", "discovery"],
   "permissions": {
     "http": {

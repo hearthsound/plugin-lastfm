@@ -133,6 +133,14 @@ pub struct TopTracksResponse {
     pub toptracks: TrackList,
 }
 
+/// Response of `tag.getTopTracks`.
+#[derive(Debug, Deserialize)]
+pub struct TagTopTracksResponse {
+    /// The tag's most played tracks.
+    #[serde(default)]
+    pub tracks: TrackList,
+}
+
 /// Response of `user.getTopArtists`.
 #[derive(Debug, Deserialize)]
 pub struct TopArtistsResponse {
@@ -199,6 +207,37 @@ mod tests {
         assert_eq!(quoted.duration, Some(245));
         assert_eq!(numeric.score, Some(0.91));
         assert_eq!(quoted.score, Some(0.91));
+    }
+
+    /// Asserts that the tag top-tracks fixture decodes the tracks and artists.
+    #[test]
+    fn decodes_tag_top_tracks() {
+        let response: TagTopTracksResponse =
+            serde_json::from_str(include_str!("fixtures/tag_top_tracks.json")).unwrap();
+
+        assert_eq!(response.tracks.track.len(), 2);
+        assert_eq!(response.tracks.track[0].name, "Creep");
+        assert_eq!(
+            response.tracks.track[0]
+                .artist
+                .as_ref()
+                .map(|artist| artist.name.as_str()),
+            Some("Radiohead")
+        );
+    }
+
+    /// Asserts that the tag top-artists fixture decodes the artists.
+    #[test]
+    fn decodes_tag_top_artists() {
+        let response: TopArtistsResponse =
+            serde_json::from_str(include_str!("fixtures/tag_top_artists.json")).unwrap();
+
+        assert_eq!(response.topartists.artist.len(), 2);
+        assert_eq!(response.topartists.artist[0].name, "Radiohead");
+        assert_eq!(
+            response.topartists.artist[0].mbid,
+            "a74b1b7f-71a5-4011-9441-d0b5e4122711"
+        );
     }
 
     /// Asserts that an empty artist listing decodes to an empty vector.

@@ -1,0 +1,43 @@
+{
+  "tracks": {
+    "track": [
+      {
+        "name": "Creep",
+        "duration": "238",
+        "mbid": "1a2b3c4d-5e6f-4071-8293-a4b5c6d7e8f9",
+        "artist": {
+          "name": "Radiohead",
+          "mbid": "a74b1b7f-71a5-4011-9441-d0b5e4122711",
+          "url": "https://www.last.fm/music/Radiohead"
+        },
+        "album": {
+          "title": "Pablo Honey",
+          "mbid": "2b3c4d5e-6f70-4182-93a4-b5c6d7e8f901"
+        },
+        "@attr": { "rank": "1" }
+      },
+      {
+        "name": "Karma Police",
+        "duration": "261",
+        "mbid": "3c4d5e6f-7081-4293-a4b5-c6d7e8f90123",
+        "artist": {
+          "name": "Radiohead",
+          "mbid": "a74b1b7f-71a5-4011-9441-d0b5e4122711",
+          "url": "https://www.last.fm/music/Radiohead"
+        },
+        "album": {
+          "title": "OK Computer",
+          "mbid": "4d5e6f70-8192-43a4-b5c6-d7e8f9012345"
+        },
+        "@attr": { "rank": "2" }
+      }
+    ],
+    "@attr": {
+      "tag": "rock",
+      "page": "1",
+      "perPage": "2",
+      "totalPages": "1",
+      "total": "2"
+    }
+  }
+}
