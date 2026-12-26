@@ -191,6 +191,100 @@ pub fn interleave(
     interleaved
 }
 
+/// Removes featured-artist and edition details from a title.
+///
+/// Last.fm matches titles strictly enough that `Numb (Remastered)` and
+/// `Money Trees (feat. Jay Rock)` must be folded to `Numb` and `Money Trees`
+/// before the call. Brackets that name a featured artist or an edition, a
+/// trailing edition segment after a dash, and a trailing featured-artist credit
+/// are dropped.
+///
+/// # Parameters
+///
+/// - `text`: the track title.
+///
+/// # Returns
+///
+/// The trimmed title without featured or edition details.
+pub(crate) fn clean_title(text: &str) -> String {
+    let mut stripped = String::with_capacity(text.len());
+    let mut chars = text.char_indices().peekable();
+    while let Some((_, ch)) = chars.next() {
+        let close = match ch {
+            '(' => Some(')'),
+            '[' => Some(']'),
+            _ => None,
+        };
+        if let Some(close) = close {
+            let content_start = chars.peek().map_or(text.len(), |(index, _)| *index);
+            if let Some(offset) = text[content_start..].find(close) {
+                let end = content_start + offset;
+                if is_ignorable_bracket(&text[content_start..end]) {
+                    while let Some(&(_, next)) = chars.peek() {
+                        chars.next();
+                        if next == close {
+                            break;
+                        }
+                    }
+                    continue;
+                }
+            }
+        }
+        stripped.push(ch);
+    }
+    if let Some(position) = stripped.rfind(" - ")
+        && contains_edition_word(&stripped[position + 3..])
+    {
+        stripped.truncate(position);
+    }
+    let lower = stripped.to_ascii_lowercase();
+    let mut cut: Option<usize> = None;
+    for marker in [" featuring ", " feat. ", " feat ", " ft. ", " ft "] {
+        if let Some(position) = lower.find(marker) {
+            cut = Some(cut.map_or(position, |current| current.min(position)));
+        }
+    }
+    if let Some(position) = cut {
+        stripped.truncate(position);
+    }
+    stripped.trim().to_owned()
+}
+
+/// Reports whether bracket content names a featured artist or an edition.
+fn is_ignorable_bracket(content: &str) -> bool {
+    starts_with_credit_word(content) || contains_edition_word(content)
+}
+
+/// Reports whether text starts with a featured-artist word.
+fn starts_with_credit_word(content: &str) -> bool {
+    let lower = content.trim().to_ascii_lowercase();
+    for word in ["featuring", "feat", "ft", "with"] {
+        if let Some(rest) = lower.strip_prefix(word)
+            && (rest.is_empty() || rest.starts_with([' ', '.', ',', ':', ';', '-', '(', '[']))
+        {
+            return true;
+        }
+    }
+    false
+}
+
+/// Reports whether text names an edition.
+fn contains_edition_word(text: &str) -> bool {
+    let folded = text.to_ascii_lowercase();
+    [
+        "remaster",
+        "deluxe",
+        "edition",
+        "anniversary",
+        "mono",
+        "stereo",
+        "expanded",
+        "bonus",
+    ]
+    .iter()
+    .any(|word| folded.contains(word))
+}
+
 #[cfg(test)]
 mod tests {
     use std::cell::RefCell;
@@ -366,6 +460,19 @@ mod tests {
 
         assert!(recommended(&fake, "rj", 0).unwrap().is_empty());
         assert!(fake.calls.borrow().is_empty());
+    }
+
+    /// Asserts that featured-artist and edition details are stripped.
+    #[test]
+    fn cleans_titles_before_similar_tracks() {
+        assert_eq!(clean_title("Numb (Remastered)"), "Numb");
+        assert_eq!(clean_title("Money Trees (feat. Jay Rock)"), "Money Trees");
+        assert_eq!(clean_title("Money Trees feat. Jay Rock"), "Money Trees");
+        assert_eq!(
+            clean_title("Come Together - Remastered 2009"),
+            "Come Together"
+        );
+        assert_eq!(clean_title("Song (Live)"), "Song (Live)");
     }
 
     /// Asserts that the listing fixtures map to recommendation sources.

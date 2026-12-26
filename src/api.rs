@@ -236,13 +236,13 @@ impl Client {
     ///
     /// # Parameters
     ///
-    /// - `seed`: the seed track; its primary artist and title are used.
+    /// - `seed`: the seed track; its primary artist and stripped title are used.
     /// - `limit`: most entries to ask for.
     ///
     /// # Returns
     ///
     /// The similar tracks, in the service's order; empty when the seed names no
-    /// artist or the limit is zero.
+    /// artist, the limit is zero, or Last.fm knows no such track.
     ///
     /// # Errors
     ///
@@ -252,19 +252,18 @@ impl Client {
         seed: &TrackSeed,
         limit: u32,
     ) -> Result<Vec<SuggestedTrack>, ProviderError> {
-        let Some(artist) = seed.artists.first() else {
+        if seed.artists.is_empty() {
             return Ok(Vec::new());
-        };
+        }
         if limit == 0 {
             return Ok(Vec::new());
         }
 
-        let response: SimilarTracksResponse = self.get(vec![
-            ("method".to_string(), "track.getSimilar".to_string()),
-            ("artist".to_string(), artist.clone()),
-            ("track".to_string(), seed.title.clone()),
-            ("limit".to_string(), listing_limit(limit).to_string()),
-        ])?;
+        let response: SimilarTracksResponse = match self.get(similar_tracks_params(seed, limit)) {
+            Ok(response) => response,
+            Err(ProviderError::NotFound) => return Ok(Vec::new()),
+            Err(error) => return Err(error),
+        };
 
         Ok(response
             .similartracks
@@ -728,6 +727,26 @@ fn excerpt(body: &[u8]) -> String {
     }
 }
 
+/// Builds the query parameters of `track.getSimilar`.
+///
+/// The title is stripped of featured-artist and edition details and
+/// `autocorrect` lets Last.fm fix spelling, the way the artist calls do.
+fn similar_tracks_params(seed: &TrackSeed, limit: u32) -> Vec<(String, String)> {
+    vec![
+        ("method".to_string(), "track.getSimilar".to_string()),
+        (
+            "artist".to_string(),
+            seed.artists.first().cloned().unwrap_or_default(),
+        ),
+        (
+            "track".to_string(),
+            crate::discovery::clean_title(&seed.title),
+        ),
+        ("limit".to_string(), listing_limit(limit).to_string()),
+        ("autocorrect".to_string(), "1".to_string()),
+    ]
+}
+
 /// Returns a listing limit capped at what the service accepts.
 fn listing_limit(limit: u32) -> u32 {
     limit.min(MAX_LISTING_LIMIT)
@@ -784,6 +803,23 @@ mod tests {
         assert_eq!(response.scrobbles.scrobble.len(), 1);
         assert_eq!(response.scrobbles.attr.accepted, 1);
         assert!(check_scrobbles(&response).is_ok());
+    }
+
+    /// Asserts that `track.getSimilar` sends the stripped title and asks for
+    /// autocorrection.
+    #[test]
+    fn similar_tracks_requests_autocorrect_and_a_stripped_title() {
+        let seed = TrackSeed {
+            title: "Money Trees (feat. Jay Rock)".to_string(),
+            artists: vec!["Kendrick Lamar".to_string()],
+            ids: Vec::new(),
+        };
+        let params = similar_tracks_params(&seed, 10);
+
+        assert!(params.contains(&("method".to_string(), "track.getSimilar".to_string())));
+        assert!(params.contains(&("artist".to_string(), "Kendrick Lamar".to_string())));
+        assert!(params.contains(&("track".to_string(), "Money Trees".to_string())));
+        assert!(params.contains(&("autocorrect".to_string(), "1".to_string())));
     }
 
     /// Asserts that an error member of a 200 response is mapped.

@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- `track.getSimilar` strips featured-artist and edition details from the title
+  and sends `autocorrect=1`, and a not-found answer becomes an empty list.
+
 ## [0.3.0] - 2026-12-25
 
 ### Added

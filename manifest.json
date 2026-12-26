@@ -2,7 +2,7 @@
   "manifestVersion": 1,
   "id": "app.hearthsound.lastfm",
   "name": "Last.fm",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "description": "Scrobble listening history to Last.fm, link a Last.fm account through web authentication, and use Last.fm similarity data for recommendations.",
   "authors": ["Hearthsound contributors"],
   "license": "MIT OR Apache-2.0",

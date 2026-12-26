@@ -43,7 +43,7 @@ Then validate the manifest and the component:
 hsplugin check
 ```
 
-It prints `ok: app.hearthsound.lastfm 0.3.0 (provides scrobble, discovery)` on
+It prints `ok: app.hearthsound.lastfm 0.3.1 (provides scrobble, discovery)` on
 success.
 
 Finally, build the archive you install on a server:
@@ -52,7 +52,7 @@ Finally, build the archive you install on a server:
 hsplugin pack --out-dir dist
 ```
 
-`dist/app.hearthsound.lastfm-0.3.0.hsplugin` contains the manifest and the
+`dist/app.hearthsound.lastfm-0.3.1.hsplugin` contains the manifest and the
 component.
 
 ## Tests
